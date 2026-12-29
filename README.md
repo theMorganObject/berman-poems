@@ -28,6 +28,6 @@ The [categories](src/app/categories) index adds thematic discovery across collec
 
 The [poem categorization guide](docs/poem-categorization.md) covers dry-run classification, local inference, editorial review, and recovery.
 
-The public release keeps the previous author workspace disabled by default. Existing NextAuth code can be tested independently with `npm run test:admin` after a build. That test explicitly opts into the workspace with temporary credentials and does not connect to the live database.
+[The Writing Desk](docs/author-studio.md) is the private author workspace for composing, editing, categorizing, and publishing poems. It defaults to disabled. The guide covers author use, isolated tests, and the production access review.
 
 The [modernization and data notes](docs/modernization.md) document the source audit, publishing schemas, compatibility decisions, verification, and future editorial requirements.
