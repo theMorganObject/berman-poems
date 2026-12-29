@@ -1,9 +1,10 @@
 import NextAuth from 'next-auth';
-import { authOptions, isAdminAuthConfigured } from '@/lib/auth';
+import { authOptions, isAdminAuthConfigured, isLegacyWorkspaceEnabled } from '@/lib/auth';
 
 const handler = NextAuth(authOptions);
 
 async function configuredHandler(request: Request, context: { params: Promise<{ nextauth: string[] }> }) {
+  if (!isLegacyWorkspaceEnabled()) return Response.json({ error: 'Not found' }, { status: 404 });
   if (!isAdminAuthConfigured()) {
     return Response.json({ error: 'Administrator sign-in is not configured' }, { status: 503 });
   }

@@ -6,17 +6,14 @@ import { authorizeAdminWrite, getAdminSession } from '@/lib/auth';
 import { buildPoemUpdate } from '@/lib/poem-edit';
 import type { Category } from '@/types/category';
 import { revalidatePath } from 'next/cache';
+import { legacyPublicPoem } from '@/lib/archive-repository';
 
 export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   try {
     const { id } = params; // Get the `id` from the URL
     if (!/^[a-f\d]{24}$/i.test(id)) return Response.json({ error: 'Invalid poem ID' }, { status: 400 });
-    const db = await connectToDatabase();
-    const collection = db.collection('poems');
-
-    // Fetch the poem by its ObjectId
-    const poem = await collection.findOne({ _id: new ObjectId(id) });
+    const poem = await legacyPublicPoem(id);
 
     if (!poem) {
       return new Response(JSON.stringify({ message: 'Poem not found' }), {

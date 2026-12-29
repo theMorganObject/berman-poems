@@ -1,52 +1,37 @@
-import Image from 'next/image';
 import type { Metadata } from 'next';
-import { Source_Sans_3, Tangerine } from 'next/font/google';
+import localFont from 'next/font/local';
+import { SiteFooter, SiteHeader } from '@/components/library/SiteChrome';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 import './globals.css';
-import BackgroundImage from '@/components/UI/BackgroundImage';
-import parchment from '../../public/parchment-bg.webp';
-import Navigation from '@/components/UI/Navigation';
 
-const sourceSans3 = Source_Sans_3({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-source-sans-3',
+const display = localFont({ src: '../fonts/cormorant.woff2', variable: '--font-display', weight: '400 700', display: 'swap' });
+const reading = localFont({
+  src: [
+    { path: '../fonts/literata.woff2', weight: '400 600', style: 'normal' },
+    { path: '../fonts/literata-italic.woff2', weight: '400 600', style: 'italic' },
+  ],
+  variable: '--font-reading', display: 'swap', preload: false,
 });
-const tangerine = Tangerine({
-  weight: '700',
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-tangerine-face',
-});
+const controls = localFont({ src: '../fonts/source-sans.woff2', variable: '--font-controls', weight: '400 700', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Collected Poems',
-  description: 'The collected works of Stephen Harlow Berman',
+  metadataBase: SITE_URL,
+  title: { default: SITE_NAME + ' | Stephen Harlow Berman', template: '%s | ' + SITE_NAME },
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: 'website', siteName: SITE_NAME, url: '/',
+    title: SITE_NAME + ' | Stephen Harlow Berman', description: SITE_DESCRIPTION,
+    images: [{ url: '/quill-and-books.webp', alt: 'An engraved quill, inkwell, and books' }],
+  },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang='en'>
-      <body
-        className={`relative min-h-screen font-sans ${sourceSans3.variable} ${tangerine.variable}`}
-      >
-        <BackgroundImage
-          image={
-            <Image
-              src={parchment}
-              alt='Light tan parchment paper background with wheat grain texture'
-              className='object-cover object-center'
-              fill
-            />
-          }
-        >
-          {children}
-          <Navigation />
-        </BackgroundImage>
-      </body>
-    </html>
-  );
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="en">
+    <body className={[display.variable, reading.variable, controls.variable].join(' ')}>
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <SiteHeader />
+      <main id="main-content">{children}</main>
+      <SiteFooter />
+    </body>
+  </html>;
 }

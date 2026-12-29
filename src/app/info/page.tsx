@@ -1,11 +1,5 @@
-import AboutSite from '@/components/AboutSite';
+import { permanentRedirect } from 'next/navigation';
 
-function InfoPage() {
-  return (
-    <div className='relative flex flex-col items-center h-screen p-2'>
-      <AboutSite />
-    </div>
-  );
+export default function LegacyInfo() {
+  permanentRedirect('/about');
 }
-
-export default InfoPage;

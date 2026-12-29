@@ -1,8 +1,9 @@
-import { redirect } from 'next/navigation';
-import { getAdminSession, isAdminAuthConfigured } from '@/lib/auth';
+import { notFound, redirect } from 'next/navigation';
+import { getAdminSession, isAdminAuthConfigured, isLegacyWorkspaceEnabled } from '@/lib/auth';
 import { SignInButton } from '@/components/admin/AuthButtons';
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (!isLegacyWorkspaceEnabled()) notFound();
   if (await getAdminSession()) redirect('/admin');
   const { error } = await searchParams;
   return <section className='admin-card max-w-lg mx-auto'>
