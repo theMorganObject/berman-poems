@@ -1,34 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/mongodb';
+import type { NextRequest } from 'next/server';
+import { poemIdsByNumber } from '@/lib/archive-repository';
 
-export async function GET(req: NextRequest) {
-  const poemNumber = req.nextUrl.searchParams.get('number');
-
-  if (!poemNumber) {
-    return NextResponse.json(
-      { error: 'Poem number is required' },
-      { status: 400 }
-    );
-  }
-
+export async function GET(request: NextRequest) {
+  const number = request.nextUrl.searchParams.get('number') ?? '';
+  if (!/^\d{1,15}$/.test(number)) return Response.json({ error: 'A valid poem number is required' }, { status: 400 });
   try {
-    const db = await connectToDatabase();
-    const collection = db.collection('poems');
-
-    const poem = await collection.findOne({
-      poemNumber: parseInt(poemNumber, 10),
-    });
-
-    if (poem) {
-      return NextResponse.json({ id: poem._id.toString() });
-    } else {
-      return NextResponse.json({ error: 'Poem not found' }, { status: 404 });
-    }
-  } catch (error) {
-    console.error('Error fetching poem ID:', error);
-    return NextResponse.json(
-      { error: 'Internal Server Error' },
-      { status: 500 }
-    );
+    const ids = await poemIdsByNumber(Number(number));
+    if (!ids.length) return Response.json({ error: 'Poem not found' }, { status: 404 });
+    return Response.json({ id: ids[0], ...(ids.length > 1 ? { ids } : {}) });
+  } catch {
+    return Response.json({ error: 'Failed to look up poem number' }, { status: 500 });
   }
 }

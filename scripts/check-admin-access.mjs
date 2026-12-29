@@ -17,7 +17,7 @@ const origin = `http://127.0.0.1:${port}`;
 const secret = randomBytes(32).toString('base64');
 const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)], {
   windowsHide: true,
-  env: { ...process.env, NEXTAUTH_URL: origin, NEXTAUTH_SECRET: secret,
+  env: { ...process.env, ENABLE_LEGACY_AUTHOR_WORKSPACE: 'true', NEXTAUTH_URL: origin, NEXTAUTH_SECRET: secret,
     GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret', ADMIN_EMAILS: 'owner@example.com',
     MONGODB_URI: 'mongodb://127.0.0.1:1/poetry_db?serverSelectionTimeoutMS=500',
   },
