@@ -6,7 +6,7 @@ import {
 } from './archive-model';
 import { ARCHIVE_PAGE_SIZE, type ArchiveQuery, literalPattern, matchesDate, resultExcerpt, terms } from './archive-query';
 
-const publishedPoems: Filter<ArchiveRecord> = {
+export const publishedPoems: Filter<ArchiveRecord> = {
   $or: [{ status: 'published' }, { status: { $exists: false }, content: { $type: 'string' } }],
 };
 

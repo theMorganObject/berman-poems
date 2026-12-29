@@ -1,7 +1,7 @@
 import { getServerSession, type NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import { notFound, redirect } from 'next/navigation';
-import { canSignInGoogle, isAllowedAdmin, isSameOrigin } from './admin-policy';
+import { canSignInGoogle, isAllowedAdmin, isSameOrigin, isValidAdminOrigin } from './admin-policy';
 
 export function isLegacyWorkspaceEnabled() {
   return process.env.ENABLE_LEGACY_AUTHOR_WORKSPACE === 'true';
@@ -9,7 +9,7 @@ export function isLegacyWorkspaceEnabled() {
 
 export function isAdminAuthConfigured() {
   return Boolean(isLegacyWorkspaceEnabled() && process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
-    (process.env.NEXTAUTH_SECRET?.length || 0) >= 32 && process.env.NEXTAUTH_URL &&
+    (process.env.NEXTAUTH_SECRET?.length || 0) >= 32 && isValidAdminOrigin(process.env.NEXTAUTH_URL) &&
     process.env.ADMIN_EMAILS?.split(',').some((email) => email.trim()));
 }
 
