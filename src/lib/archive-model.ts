@@ -125,6 +125,10 @@ export function readPoem(record: ArchiveRecord): ReadingPoem {
   };
 }
 
+export function isPublishedPoem(record: ArchiveRecord): boolean {
+  return record.status === 'published' || (record.status === undefined && typeof record.content === 'string');
+}
+
 function dateOrder(a: PoemSummary, b: PoemSummary, direction: 1 | -1): number {
   const first = a.written?.key;
   const second = b.written?.key;
