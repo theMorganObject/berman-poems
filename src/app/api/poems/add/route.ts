@@ -2,8 +2,12 @@ import { NextRequest } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { parsePoemInput, PoemValidationError } from '@/lib/poem-model';
 import type { Category } from '@/types/category';
+import { authorizeAdminWrite } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
 
 export async function POST(req: NextRequest) {
+  const denied = await authorizeAdminWrite(req);
+  if (denied) return denied;
   try {
     let body: unknown;
     try {
@@ -18,6 +22,7 @@ export async function POST(req: NextRequest) {
     const collection = db.collection('poems');
 
     const result = await collection.insertOne(poem);
+    revalidatePath('/poems');
 
     return new Response(
       JSON.stringify({

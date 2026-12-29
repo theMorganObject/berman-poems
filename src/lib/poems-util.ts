@@ -1,18 +1,13 @@
-import { MongoClient, ObjectId } from 'mongodb';
+import { ObjectId } from 'mongodb';
 import { Poem } from '@/types/poem';
 import { normalizePoem } from './poem-model';
+import { connectToDatabase as getDatabase } from './mongodb';
 
-const MONGODB_URI = process.env.MONGODB_URI;
-const DATABASE_NAME = 'poetry_db';
 const COLLECTION_NAME = 'poems';
 
 async function connectToDatabase() {
-  const client = new MongoClient(MONGODB_URI || '', {
-    tls: true,
-    serverSelectionTimeoutMS: 5000,
-  });
-  await client.connect();
-  return client.db(DATABASE_NAME).collection(COLLECTION_NAME);
+  const db = await getDatabase();
+  return db.collection(COLLECTION_NAME);
 }
 
 export async function getAllPoems(): Promise<Poem[]> {

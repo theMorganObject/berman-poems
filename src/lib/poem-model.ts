@@ -37,6 +37,13 @@ export function normalizePoem(
 
 export class PoemValidationError extends Error {}
 
+export function parseRevision(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value >= Number.MAX_SAFE_INTEGER) {
+    throw new PoemValidationError('A valid edit revision is required');
+  }
+  return value;
+}
+
 /** Validate writes separately from the forgiving legacy reader. */
 export function parsePoemInput(value: unknown, knownCategorySlugs: readonly string[]): PoemInput {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
