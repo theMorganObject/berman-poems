@@ -3,6 +3,7 @@ import { MongoClient, ServerApiVersion } from 'mongodb';
 const uri: string = process.env.MONGODB_URI || '';
 
 const client = new MongoClient(uri, {
+  serverSelectionTimeoutMS: 5000,
   serverApi: {
     version: ServerApiVersion.v1,
     strict: true,
@@ -13,7 +14,7 @@ const client = new MongoClient(uri, {
 export async function connectToDatabase() {
   try {
     await client.connect();
-    return client.db();
+    return client.db(process.env.MONGODB_DB || 'poetry_db');
   } catch (error) {
     console.error('Failed to connect to MongoDB', error);
     throw error;

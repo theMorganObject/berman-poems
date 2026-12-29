@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 function AboutSite() {
   return (
     <div className='max-w-md'>
@@ -19,6 +21,7 @@ function AboutSite() {
         non, aut aspernatur inventore, officia esse sed quos possimus sapiente
         deleniti, tenetur adipisci.
       </p>
+      <Link href='/admin' className='underline text-sm'>Author sign-in</Link>
     </div>
   );
 }

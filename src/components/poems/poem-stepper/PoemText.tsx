@@ -7,7 +7,7 @@ interface PoemTextProps {
 }
 
 function PoemText({ poem }: PoemTextProps) {
-  const { title, date, poemNumber, content } = poem;
+  const { title, date, poemNumber, content, location, dedication } = poem;
 
   return (
     <article className='min-w-[250px] s:min-w-xs md:min-w-[400px]'>
@@ -18,6 +18,8 @@ function PoemText({ poem }: PoemTextProps) {
         <p>{date}</p>
         <p>&#8470; {poemNumber}</p>
       </div>
+      {location && <p className='text-sm text-gray-7 mb-2'>{location}</p>}
+      {dedication && <p className='italic mb-4'>{dedication}</p>}
       <div
         className={`customScrollbar max-h-[75vh] min-w-[250px] ${classes.fixParagraph}`}
       >

@@ -1,19 +1,10 @@
 import { NextResponse } from 'next/server';
-import { MongoClient } from 'mongodb';
-
-const MONGODB_URI = process.env.MONGODB_URI || '';
-const DATABASE_NAME = 'poetry_db';
-const COLLECTION_NAME = 'poems';
-
-async function connectToDatabase() {
-  const client = new MongoClient(MONGODB_URI);
-  await client.connect();
-  return client.db(DATABASE_NAME).collection(COLLECTION_NAME);
-}
+import { connectToDatabase } from '@/lib/mongodb';
 
 export async function GET() {
   try {
-    const collection = await connectToDatabase();
+    const db = await connectToDatabase();
+    const collection = db.collection('poems');
 
     // Get a random poem ID
     const [randomPoem] = await collection
