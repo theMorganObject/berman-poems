@@ -4,3 +4,14 @@ export interface Category {
   name: string;
   description?: string;
 }
+
+export interface ThematicCategory extends Category {
+  id: string;
+  parentId: string | null;
+  sortOrder: number;
+  status: 'active' | 'draft' | 'archived';
+  coverImage?: string;
+  hideWhenEmpty?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}

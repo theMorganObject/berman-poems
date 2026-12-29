@@ -1,6 +1,10 @@
-import { MongoClient, ServerApiVersion } from 'mongodb';
+import { MongoClient, ObjectId, ServerApiVersion } from 'mongodb';
 
 let client: MongoClient | undefined;
+
+export function mongoIdCandidates(id: string): Array<ObjectId | string> {
+  return /^[a-f\d]{24}$/i.test(id) ? [new ObjectId(id), id] : [id];
+}
 
 export async function connectToDatabase() {
   if (!client) {

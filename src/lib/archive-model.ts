@@ -152,8 +152,14 @@ export function orderVolume(volume: Volume, entries: VolumeEntry[]): VolumeEntry
     || comparePoems(a.poem, b.poem, 'oldest'));
 }
 
-export function poemPath(id: string, collection?: string): string {
-  return '/poems/' + encodeURIComponent(id) + (collection ? '?collection=' + encodeURIComponent(collection) : '');
+export function poemPath(id: string, collection?: string, category?: { slug: string; sort?: SortOrder }): string {
+  const params = new URLSearchParams();
+  if (collection) params.set('collection', collection);
+  if (category) {
+    params.set('category', category.slug);
+    if (category.sort && category.sort !== 'oldest') params.set('sort', category.sort);
+  }
+  return '/poems/' + encodeURIComponent(id) + (params.size ? '?' + params : '');
 }
 
 export function collectionPath(slug: string): string {

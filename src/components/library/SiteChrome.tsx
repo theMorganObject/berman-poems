@@ -13,6 +13,7 @@ export function SiteHeader() {
       <nav aria-label="Main navigation">
         <ul>
           <li><Link href="/collections">Collections</Link></li>
+          <li><Link href="/categories">Categories</Link></li>
           <li><Link href="/poems">Archive</Link></li>
           <li><Link href="/about">About</Link></li>
           <li><Link className="header-search" href="/search"><IoSearchOutline aria-hidden="true" /> Search</Link></li>

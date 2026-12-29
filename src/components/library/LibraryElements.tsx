@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { GiQuillInk } from 'react-icons/gi';
 import { IoArrowForwardOutline } from 'react-icons/io5';
-import { type ArchiveDate, type CollectionVolume, type PoemSummary, collectionPath, dateSpan, poemPath } from '@/lib/archive-model';
+import { type ArchiveDate, type CollectionVolume, type PoemSummary, type SortOrder, collectionPath, dateSpan, poemPath } from '@/lib/archive-model';
 
 export function Arrow() {
   return <IoArrowForwardOutline aria-hidden="true" className="arrow" />;
@@ -44,33 +44,36 @@ export function VolumeCard({ volume, heading: Heading = 'h2' }: { volume: Collec
   </article>;
 }
 
-export function PoemRow({ poem, volumes = [], activeCollection, excerpt, publicationDate, sequenceNumber }: {
+export function PoemRow({ poem, volumes = [], activeCollection, activeCategory, excerpt, publicationDate, sequenceNumber }: {
   poem: PoemSummary;
   volumes?: CollectionVolume[];
   activeCollection?: string;
+  activeCategory?: { slug: string; sort: SortOrder };
   excerpt?: string;
   publicationDate?: boolean;
   sequenceNumber?: number;
 }) {
+  const href = poemPath(poem.id, activeCategory ? undefined : activeCollection, activeCategory);
   return <li className="poem-row">
     <div>
       <div className="row-meta">
         {publicationDate && poem.published ? <DateText date={poem.published} /> : <PoemDetails poem={poem} />}
         {sequenceNumber !== undefined && <span>Sequence {sequenceNumber}</span>}
-        {volumes.filter(({ slug }) => slug !== activeCollection).map(({ slug, title }) =>
+        {volumes.filter(({ slug }) => activeCategory || slug !== activeCollection).map(({ slug, title }) =>
           <Link key={slug} href={collectionPath(slug)}>{title}</Link>)}
       </div>
-      <h3><Link href={poemPath(poem.id, activeCollection)}>{poem.title}</Link></h3>
+      <h3><Link href={href}>{poem.title}</Link></h3>
       {excerpt && <p className="poem-excerpt">{excerpt}</p>}
     </div>
-    <Link className="row-arrow" tabIndex={-1} href={poemPath(poem.id, activeCollection)} aria-hidden="true"><Arrow /></Link>
+    <Link className="row-arrow" tabIndex={-1} href={href} aria-hidden="true"><Arrow /></Link>
   </li>;
 }
 
-export function Breadcrumbs({ items }: { items: Array<{ label: string; href: string }> }) {
+export function Breadcrumbs({ items, current }: { items: Array<{ label: string; href: string }>; current?: string }) {
   return <nav className="breadcrumbs" aria-label="Breadcrumb">
     <ol>
       {items.map(({ label, href }) => <li key={href}><Link href={href}>{label}</Link></li>)}
+      {current && <li aria-current="page">{current}</li>}
     </ol>
   </nav>;
 }
