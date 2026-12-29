@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { MongoClient } from 'mongodb';
-
-const MONGODB_URI = process.env.MONGODB_URI;
-const DATABASE_NAME = 'poetry_db';
-const COLLECTION_NAME = 'poems';
+import { connectToDatabase } from '@/lib/mongodb';
 
 export async function GET(req: NextRequest) {
   const poemNumber = req.nextUrl.searchParams.get('number');
@@ -16,15 +12,12 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const client = new MongoClient(MONGODB_URI || '');
-    await client.connect();
-    const collection = client.db(DATABASE_NAME).collection(COLLECTION_NAME);
+    const db = await connectToDatabase();
+    const collection = db.collection('poems');
 
     const poem = await collection.findOne({
       poemNumber: parseInt(poemNumber, 10),
     });
-
-    await client.close();
 
     if (poem) {
       return NextResponse.json({ id: poem._id.toString() });
