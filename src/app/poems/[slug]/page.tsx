@@ -7,10 +7,10 @@ import { getArchive, getReadingPoem } from '@/lib/archive-repository';
 import { categoryPath } from '@/lib/category-model';
 import { getCategoryIndex } from '@/lib/category-repository';
 import { absoluteUrl, structuredData } from '@/lib/site';
-import { Arrow, Breadcrumbs, DateText, PoemDetails } from '@/components/library/LibraryElements';
+import { Arrow, Breadcrumbs } from '@/components/library/LibraryElements';
 import { CategoryLinks } from '@/components/library/CategoryLinks';
 import { ReadingTools } from '@/components/library/ReadingTools';
-import { Verse } from '@/components/library/Verse';
+import { PoemReading } from '@/components/library/PoemReading';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,16 +78,7 @@ export default async function PoemPage({ params, searchParams }: Props) {
       isPartOf: volumes.map((volume) => ({ '@type': 'CreativeWorkSeries', name: volume.title, url: absoluteUrl(collectionPath(volume.slug)) })),
     }) }} />
     <article className="reading-document">
-      <header className="reading-heading">
-        <h1>{poem.title}</h1>
-        <p className="reading-author">{AUTHOR}</p>
-        <div className="reading-meta"><PoemDetails poem={poem} />{poem.location && <span>{poem.location}</span>}</div>
-        {poem.published && <p className="reading-published">Published <DateText date={poem.published} /></p>}
-        {poem.dedication && <p className="dedication">{poem.dedication}</p>}
-      </header>
-      <div className="reading-rule" aria-hidden="true">✦</div>
-      <Verse body={poem.body} format={poem.format} />
-      {poem.notes && <section className="poem-note"><h2>Author’s note</h2><p>{poem.notes}</p></section>}
+      <PoemReading poem={poem} />
       {assignments.length > 0 && <section className="poem-collections">
         <h2>Explore related subjects</h2>
         <CategoryLinks categories={assignments} />

@@ -14,6 +14,8 @@ export interface Poem {
 }
 
 export type PoemInput = Omit<Poem, '_id'>;
+export type BodyFormat = 'plain' | 'markdown';
+export type StudioPoemInput = PoemInput & { bodyFormat: BodyFormat };
 
 export const POEM_LOCATION_SUGGESTIONS = [
   'Grants Pass',

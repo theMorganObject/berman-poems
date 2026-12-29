@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canSignInGoogle, isAllowedAdmin, isSameOrigin } from '../src/lib/admin-policy.ts';
+import { canSignInGoogle, isAllowedAdmin, isSameOrigin, isValidAdminOrigin } from '../src/lib/admin-policy.ts';
 
 test('sign-in requires a verified Google email on the allowlist', () => {
   const allowed = 'owner@example.com';
@@ -27,5 +27,13 @@ test('write origins must match scheme, hostname, and port', () => {
   for (const origin of [null, 'null', 'garbage', 'http://poems.example',
     'https://poems.example:444', 'https://poems.example.attacker.test']) {
     assert.equal(isSameOrigin(origin, 'https://poems.example'), false);
+  }
+});
+
+test('the author workspace requires HTTPS outside loopback development', () => {
+  assert.equal(isValidAdminOrigin('https://poetry.example'), true);
+  assert.equal(isValidAdminOrigin('http://127.0.0.1:3000'), true);
+  for (const value of [undefined, 'http://poetry.example', 'https://poetry.example/admin', 'https://poetry.example/?query=x']) {
+    assert.equal(isValidAdminOrigin(value), false);
   }
 });

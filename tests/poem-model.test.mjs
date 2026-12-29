@@ -27,6 +27,14 @@ test('reading metadata preserves custom places and deduplicates valid category s
   assert.deepEqual(poem.categories, ['nature', 'family']);
 });
 
+test('the shared poem reader prefers the public body and handles BSON composition dates', () => {
+  const date = new Date('2024-02-29T12:00:00Z');
+  const entry = normalizePoem({ _id: 'abc', content: 'Older text', body: '  Current text\n', date: 'Unknown', writtenOn: date });
+  assert.equal(entry.content, '  Current text\n');
+  assert.equal(entry.date, '2024-02-29');
+  assert.equal(normalizePoem({ _id: 'abc', date }).date, '2024-02-29');
+});
+
 test('writes trim metadata, preserve Markdown whitespace, and omit absent optional fields', () => {
   const poem = parsePoemInput({ ...input, _id: 'untrusted', extra: 'ignored' }, []);
   assert.equal(poem.title, 'A poem');

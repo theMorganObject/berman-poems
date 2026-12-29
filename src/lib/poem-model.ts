@@ -1,6 +1,10 @@
 import type { Poem, PoemInput } from '../types/poem';
+import { archiveDate } from './archive-model.ts';
+import { CATEGORY_SLUG } from './category-model.ts';
 
-const CATEGORY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export function isCompositionDay(date: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && archiveDate(date)?.key === date;
+}
 
 function optionalText(value: unknown): string | undefined {
   return typeof value === 'string' ? value.trim() || undefined : undefined;
@@ -17,14 +21,15 @@ export function normalizePoem(
 ): Poem {
   const location = locationText(record.location);
   const dedication = optionalText(record.dedication);
+  const written = record.writtenOn ?? record.date;
   return {
     _id: record._id.toString(),
     title: optionalText(record.title) || 'Untitled',
-    date: typeof record.date === 'string' ? record.date : '',
+    date: typeof written === 'string' ? written : written instanceof Date ? archiveDate(written)?.key ?? '' : '',
     excerpt: typeof record.excerpt === 'string' ? record.excerpt : '',
     isFeatured: record.isFeatured === true || record.isFeatured === 'true',
     poemNumber: typeof record.poemNumber === 'number' ? record.poemNumber : 0,
-    content: typeof record.content === 'string' ? record.content : '',
+    content: typeof record.body === 'string' ? record.body : typeof record.content === 'string' ? record.content : '',
     ...(location ? { location } : {}),
     ...(dedication ? { dedication } : {}),
     categories: Array.isArray(record.categories)
@@ -45,20 +50,23 @@ export function parseRevision(value: unknown): number {
 }
 
 /** Validate writes separately from the forgiving legacy reader. */
-export function parsePoemInput(value: unknown, knownCategorySlugs: readonly string[]): PoemInput {
+export function parsePoemInput(value: unknown, knownCategorySlugs: readonly string[],
+  existing?: Pick<PoemInput, 'date' | 'poemNumber'>): PoemInput {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new PoemValidationError('Poem must be an object');
   }
   const input = value as Record<string, unknown>;
-  for (const field of ['title', 'date', 'content'] as const) {
+  for (const field of ['title', 'content'] as const) {
     if (!optionalText(input[field])) {
       throw new PoemValidationError(`${field} is required`);
     }
   }
-  if (!Number.isFinite(Date.parse(input.date as string))) {
-    throw new PoemValidationError('date must be a valid date');
+  const date = typeof input.date === 'string' ? input.date : undefined;
+  if (date === undefined || (date !== existing?.date &&
+      (!date.trim() || !Number.isFinite(Date.parse(date)) || (/^\d{4}-\d{2}-\d{2}$/.test(date.trim()) && !isCompositionDay(date.trim()))))) {
+    throw new PoemValidationError('Choose a valid composition date.');
   }
-  if (!Number.isSafeInteger(input.poemNumber) || (input.poemNumber as number) < 1) {
+  if (!Number.isSafeInteger(input.poemNumber) || ((input.poemNumber as number) < 1 && input.poemNumber !== existing?.poemNumber)) {
     throw new PoemValidationError('poemNumber must be a positive integer');
   }
   for (const field of ['location', 'dedication', 'excerpt'] as const) {
@@ -82,7 +90,7 @@ export function parsePoemInput(value: unknown, knownCategorySlugs: readonly stri
   const dedication = optionalText(input.dedication);
   return {
     title: (input.title as string).trim(),
-    date: (input.date as string).trim(),
+    date: date === existing?.date ? date : date.trim(),
     // Preserve meaningful Markdown whitespace and line breaks.
     content: input.content as string,
     excerpt: optionalText(input.excerpt) || '',

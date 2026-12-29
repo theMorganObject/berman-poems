@@ -189,7 +189,7 @@ img { max-width: 100%; }
 .reading-tools svg { width: 1.05rem; height: 1.05rem; }
 .reading-document { max-width: 50rem; margin: clamp(2rem, 5vw, 4.25rem) auto 0; }
 .reading-heading { max-width: 100%; text-align: center; }
-.reading-heading h1 { color: var(--ink); font: 570 clamp(3.25rem, 8vw, 6.0rem)/.9 var(--display); letter-spacing: -.055em; margin: 0 0 .8rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.reading-heading .reading-title { color: var(--ink); font: 570 clamp(3.25rem, 8vw, 6.0rem)/.9 var(--display); letter-spacing: -.055em; margin: 0 0 .8rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .reading-author { font-family: var(--serif); color: var(--oxblood); font-size: clamp(1.02rem, 2vw, 1.18rem); margin: .55rem 0; }
 .reading-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: .3rem .65rem; color: var(--muted); }
 .reading-meta > .poem-details:empty { display: none; }
