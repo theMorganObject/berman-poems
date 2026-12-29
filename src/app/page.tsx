@@ -14,9 +14,10 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
 export default async function Home() {
   const [{ collections, poems, memberships }, { roots }] = await Promise.all([getArchive(), getCategoryIndex()]);
   const populatedThemes = roots.filter(({ poemIds }) => poemIds.size > 0);
-  const selected = poems.find(({ featured }) => featured) ?? poems.find(({ written }) => written?.key === DAILY_START) ?? poems[0];
   const published = poems.filter(({ published }) => published?.key)
     .sort((a, b) => (b.published?.key ?? '').localeCompare(a.published?.key ?? '') || a.id.localeCompare(b.id));
+  const selected = published.find(({ featured }) => featured) ?? poems.find(({ featured }) => featured)
+    ?? poems.find(({ written }) => written?.key === DAILY_START) ?? poems[0];
   const recent = (published.length ? published : poems.filter(({ written }) => written?.key)
     .sort((a, b) => comparePoems(a, b, 'newest'))).slice(0, 4);
   return <>
