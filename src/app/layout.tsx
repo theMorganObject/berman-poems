@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/next';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { SiteFooter, SiteHeader } from '@/components/library/SiteChrome';
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <SiteHeader />
       <main id="main-content">{children}</main>
       <SiteFooter />
+      <Analytics />
     </body>
   </html>;
 }
