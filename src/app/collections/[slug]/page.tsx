@@ -5,7 +5,9 @@ import { AUTHOR, VOLUME_PAGE_SIZE, collectionPath, contentsPath, dateSpan, poemP
 import { getArchive } from '@/lib/archive-repository';
 import { absoluteUrl, structuredData } from '@/lib/site';
 import { Arrow, Breadcrumbs, Pagination, PoemRow, VolumeCover } from '@/components/library/LibraryElements';
+import { CategoryLinks } from '@/components/library/CategoryLinks';
 import { archiveQuery, type SearchParams } from '@/lib/archive-query';
+import { getCategoryIndex } from '@/lib/category-repository';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CollectionPage({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const { collections } = await getArchive();
+  const [{ collections }, categoryIndex] = await Promise.all([getArchive(), getCategoryIndex()]);
   const volume = collections.find((entry) => entry.slug === slug);
   if (!volume) notFound();
   const years = dateSpan(volume.entries.map(({ poem }) => poem));
@@ -40,6 +42,9 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   });
   const other = visible.filter(({ sectionId }) => !volume.sections.some(({ id }) => id === sectionId));
   const toc = other.length ? [...groups, { id: '', title: '', entries: other }] : groups;
+  const assignedIds = new Set(volume.entries.flatMap(({ poem }) =>
+    categoryIndex.directByPoem.get(poem.id)?.map(({ id }) => id) ?? []));
+  const subjects = categoryIndex.nodes.filter(({ id }) => assignedIds.has(id));
   return <div className="shell page">
     <Breadcrumbs items={[{ label: 'Collections', href: '/collections' }]} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData({
@@ -59,6 +64,11 @@ export default async function CollectionPage({ params, searchParams }: Props) {
       </div>
     </header>
     {volume.introduction && <section className="collection-intro"><h2>Introduction</h2><p>{volume.introduction}</p></section>}
+    {subjects.length > 0 && <section className="collection-contents" aria-labelledby="collection-subjects">
+      <div className="section-heading"><h2 id="collection-subjects">Themes in this collection</h2></div>
+      <CategoryLinks categories={subjects} href={(category) =>
+        '/poems?' + new URLSearchParams({ collection: slug, category: category.slug })} />
+    </section>}
     <section className="collection-contents" aria-labelledby="contents">
       <div className="section-heading">
         <h2 id="contents">Table of contents</h2>

@@ -1,11 +1,13 @@
 import type { PoemSummary, SortOrder } from './archive-model';
 
 export type SearchParams = Record<string, string | string[] | undefined>;
+export const ARCHIVE_PAGE_SIZE = 18;
 
 export interface ArchiveQuery {
   q: string;
   number: string;
   collection: string;
+  category: string;
   year: string;
   month: string;
   date: string;
@@ -18,7 +20,7 @@ function value(params: SearchParams, key: string): string {
   return (Array.isArray(field) ? field[0] : field)?.trim() ?? '';
 }
 
-export function archiveQuery(params: SearchParams): ArchiveQuery {
+export function archiveQuery(params: SearchParams, defaultSort: SortOrder = 'newest'): ArchiveQuery {
   const sort = value(params, 'sort');
   const field = (key: string, pattern: RegExp) => {
     const candidate = value(params, key);
@@ -28,10 +30,11 @@ export function archiveQuery(params: SearchParams): ArchiveQuery {
     q: value(params, 'q').slice(0, 160),
     number: field('number', /^\d{1,15}$/),
     collection: field('collection', /^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    category: field('category', /^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     year: field('year', /^\d{4}$/),
     month: field('month', /^(?:0[1-9]|1[0-2])$/),
     date: field('date', /^\d{4}-\d{2}-\d{2}$/),
-    sort: sort === 'oldest' || sort === 'title' ? sort : 'newest',
+    sort: sort === 'oldest' || sort === 'title' || sort === 'newest' ? sort : defaultSort,
     page: Math.max(1, Number(field('page', /^\d{1,6}$/)) || 1),
   };
 }
@@ -65,10 +68,10 @@ export function resultExcerpt(body: string, query: string, fallback?: string): s
   return (start ? '…' : '') + plain.slice(start, end) + (end < plain.length ? '…' : '');
 }
 
-export function pagePath(path: string, query: ArchiveQuery, page: number): string {
+export function pagePath(path: string, query: ArchiveQuery, page: number, defaultSort: SortOrder = 'newest'): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (key !== 'page' && value && !(key === 'sort' && value === 'newest')) params.set(key, String(value));
+    if (key !== 'page' && value && !(key === 'sort' && value === defaultSort)) params.set(key, String(value));
   }
   if (page > 1) params.set('page', String(page));
   return path + (params.size ? '?' + params : '');
