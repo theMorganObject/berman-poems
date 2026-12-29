@@ -3,6 +3,8 @@ import { IoSearchOutline } from 'react-icons/io5';
 import { MONTHS } from '@/lib/archive-model';
 import { archiveQuery, pagePath, type SearchParams } from '@/lib/archive-query';
 import { findArchiveResults } from '@/lib/archive-repository';
+import { categoryLabel, categoryPath, type CategoryNode } from '@/lib/category-model';
+import { getCategoryIndex } from '@/lib/category-repository';
 import { Pagination, PoemRow } from './LibraryElements';
 
 export function ArchiveHeading({ mode }: { mode: 'archive' | 'search' }) {
@@ -10,20 +12,28 @@ export function ArchiveHeading({ mode }: { mode: 'archive' | 'search' }) {
     <h1>{mode === 'search' ? 'Search the poems' : 'The Archive'}</h1>
     <p>{mode === 'search'
       ? 'Search titles and poem text. Put a phrase in quotation marks to match it exactly.'
-      : 'Browse the complete collection by date, title, poem number, or volume.'}</p>
+      : 'Browse the complete archive by date, title, poem number, collection, or category.'}</p>
   </header>;
 }
 
-export async function ArchiveBrowser({ params, mode }: { params: SearchParams; mode: 'archive' | 'search' }) {
-  const query = archiveQuery(params);
-  const action = mode === 'search' ? '/search' : '/poems';
-  const { archive, poems, excerpts, page, pages, count } = await findArchiveResults(query);
+export async function ArchiveBrowser({ params, mode, category }: {
+  params: SearchParams; mode: 'archive' | 'search' | 'category'; category?: CategoryNode;
+}) {
+  const defaultSort = category ? 'oldest' : 'newest';
+  const query = archiveQuery(category ? { ...params, category: undefined } : params, defaultSort);
+  const action = category ? categoryPath(category) : mode === 'search' ? '/search' : '/poems';
+  const categories = await getCategoryIndex();
+  const activeCategory = category ?? categories.bySlug.get(query.category);
+  const scope = activeCategory?.poemIds ?? (query.category ? new Set<string>() : undefined);
+  const { archive, poems, excerpts, page, pages, count } = await findArchiveResults(query, scope);
   const years = [...new Set(archive.poems.flatMap(({ written }) => written?.key ? [written.key.slice(0, 4)] : []))].sort().reverse();
-  const hasFilters = Boolean(query.q || query.number || query.collection || query.year || query.month || query.date || query.sort !== 'newest');
-  const showResults = mode === 'archive' || hasFilters;
+  const hasFilters = Boolean(query.q || query.number || query.collection || query.category
+    || query.year || query.month || query.date || query.sort !== defaultSort);
+  const showResults = mode !== 'search' || hasFilters;
   const scoped = archive.collections.find(({ slug }) => slug === query.collection);
   return <>
-    <form className="archive-filters" action={action} role="search" aria-label={mode === 'search' ? 'Search the collection' : 'Filter the archive'}>
+    <form className="archive-filters" action={action} role="search"
+      aria-label={category ? 'Filter poems in ' + category.name : mode === 'search' ? 'Search the collection' : 'Filter the archive'}>
       <div className="keyword-filter">
         <label htmlFor="keywords">Keywords</label>
         <div className="keyword-row">
@@ -42,6 +52,13 @@ export async function ArchiveBrowser({ params, mode }: { params: SearchParams; m
             {archive.collections.map(({ slug, title }) => <option key={slug} value={slug}>{title}</option>)}
           </select>
         </label>
+        {!category && <label>Category
+          <select name="category" defaultValue={query.category}>
+            <option value="">All categories</option>
+            {query.category && !activeCategory && <option value={query.category}>Unavailable category</option>}
+            {categories.nodes.map((entry) => <option key={entry.id} value={entry.slug}>{categoryLabel(entry)}</option>)}
+          </select>
+        </label>}
         <label>Year
           <select name="year" defaultValue={query.year}>
             <option value="">All years</option>
@@ -78,9 +95,10 @@ export async function ArchiveBrowser({ params, mode }: { params: SearchParams; m
       </div>
       {poems.length ? <ul className="poem-list">{poems.map((poem) =>
         <PoemRow key={poem.id} poem={poem} volumes={archive.memberships.get(poem.id)} activeCollection={scoped?.slug}
+          activeCategory={activeCategory ? { slug: activeCategory.slug, sort: query.sort } : undefined}
           excerpt={excerpts.get(poem.id) ?? poem.excerpt} />)}</ul>
         : <p className="empty-state">{hasFilters ? 'No poems match these filters.' : 'No poems have been published yet.'}</p>}
-      <Pagination page={page} pages={pages} label="Results pages" href={(page) => pagePath(action, query, page)} />
+      <Pagination page={page} pages={pages} label="Results pages" href={(page) => pagePath(action, query, page, defaultSort)} />
     </section>}
   </>;
 }
