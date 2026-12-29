@@ -1,10 +1,10 @@
 import { cache } from 'react';
-import { ObjectId, type Filter } from 'mongodb';
-import { connectToDatabase } from './mongodb';
+import type { Filter } from 'mongodb';
+import { connectToDatabase, mongoIdCandidates } from './mongodb';
 import {
   type ArchiveRecord, archiveFromRecords, comparePoems, readPoem, slug,
 } from './archive-model';
-import { type ArchiveQuery, literalPattern, matchesDate, resultExcerpt, terms } from './archive-query';
+import { ARCHIVE_PAGE_SIZE, type ArchiveQuery, literalPattern, matchesDate, resultExcerpt, terms } from './archive-query';
 
 const publishedPoems: Filter<ArchiveRecord> = {
   $or: [{ status: 'published' }, { status: { $exists: false }, content: { $type: 'string' } }],
@@ -12,11 +12,11 @@ const publishedPoems: Filter<ArchiveRecord> = {
 
 const summaryFields = {
   slug: 1, title: 1, poemNumber: 1, date: 1, writtenOn: 1, publishedAt: 1,
-  excerpt: 1, isFeatured: 1, status: 1, collectionSlugs: 1,
+  excerpt: 1, isFeatured: 1, status: 1, collectionSlugs: 1, categoryIds: 1, categories: 1,
 };
 
 function idFilter(id: string) {
-  return { $in: /^[a-f\d]{24}$/i.test(id) ? [new ObjectId(id), id] : [id] };
+  return { $in: mongoIdCandidates(id) };
 }
 
 export const getArchive = cache(async () => {
@@ -26,7 +26,10 @@ export const getArchive = cache(async () => {
     db.collection<ArchiveRecord>('collections').find().sort({ position: 1, _id: 1 }).toArray(),
     db.collection<ArchiveRecord>('collectionPoems').find().sort({ _id: 1 }).toArray(),
   ]);
-  return archiveFromRecords(records, collections, links);
+  return {
+    ...archiveFromRecords(records, collections, links),
+    categoryReferences: records.map(({ _id, categoryIds, categories }) => ({ id: String(_id), categoryIds, categories })),
+  };
 });
 
 export const getReadingPoem = cache(async (identifier: string) => {
@@ -40,7 +43,7 @@ export const getReadingPoem = cache(async (identifier: string) => {
   return matches.length === 1 ? readPoem(matches[0]) : null;
 });
 
-export async function findArchiveResults(query: ArchiveQuery) {
+export async function findArchiveResults(query: ArchiveQuery, categoryPoemIds?: ReadonlySet<string>) {
   const db = await connectToDatabase();
   const collection = db.collection<ArchiveRecord>('poems');
   const archive = await getArchive();
@@ -50,6 +53,7 @@ export async function findArchiveResults(query: ArchiveQuery) {
     : undefined;
   let candidates = archive.poems.filter((poem) =>
     (!scoped || scoped.has(poem.id))
+    && (!categoryPoemIds || categoryPoemIds.has(poem.id))
     && (!query.number || poem.number === Number(query.number))
     && matchesDate(poem, query));
 
@@ -70,10 +74,9 @@ export async function findArchiveResults(query: ArchiveQuery) {
   }
 
   candidates.sort((a, b) => comparePoems(a, b, query.sort));
-  const pageSize = 18;
-  const pages = Math.max(1, Math.ceil(candidates.length / pageSize));
+  const pages = Math.max(1, Math.ceil(candidates.length / ARCHIVE_PAGE_SIZE));
   const page = Math.min(query.page, pages);
-  const poems = candidates.slice((page - 1) * pageSize, page * pageSize);
+  const poems = candidates.slice((page - 1) * ARCHIVE_PAGE_SIZE, page * ARCHIVE_PAGE_SIZE);
   const excerpts = new Map<string, string>();
   if (searchTerms.length && poems.length) {
     const ids = poems.flatMap(({ id }) => idFilter(id).$in);

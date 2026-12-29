@@ -24,6 +24,10 @@ With the preview serving the original corpus and editorial access disabled, run 
 
 Public routes include the [collections](src/app/collections), [complete archive](src/app/poems), [search](src/app/search), and [author information](src/app/about). Permanent poem links use the original MongoDB IDs. A collection can have its own sequence, divisions, and table of contents, and a poem can appear in multiple collections.
 
+The [categories](src/app/categories) index adds thematic discovery across collections. The [thematic categories guide](docs/thematic-categories.md) covers the author’s taxonomy, the category seed, reviewed imports, the uncategorized report, and future chapbooks.
+
+The [poem categorization guide](docs/poem-categorization.md) covers dry-run classification, local inference, editorial review, and recovery.
+
 The public release keeps the previous author workspace disabled by default. Existing NextAuth code can be tested independently with `npm run test:admin` after a build. That test explicitly opts into the workspace with temporary credentials and does not connect to the live database.
 
 The [modernization and data notes](docs/modernization.md) document the source audit, publishing schemas, compatibility decisions, verification, and future editorial requirements.

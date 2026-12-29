@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "test:admin": "node scripts/check-admin-access.mjs"
+    "test:admin": "node scripts/check-admin-access.mjs",
+    "categorize:poems": "node scripts/categorize-poems.mjs"
   },
   "dependencies": {
     "dotenv": "^18.0.8",

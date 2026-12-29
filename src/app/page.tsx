@@ -3,14 +3,17 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { GiQuillInk } from 'react-icons/gi';
 import { Arrow, DateText, PoemRow, VolumeCard } from '@/components/library/LibraryElements';
+import { CategoryLinks } from '@/components/library/CategoryLinks';
 import { AUTHOR, DAILY_START, comparePoems, poemPath } from '@/lib/archive-model';
 import { getArchive } from '@/lib/archive-repository';
+import { getCategoryIndex } from '@/lib/category-repository';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function Home() {
-  const { collections, poems, memberships } = await getArchive();
+  const [{ collections, poems, memberships }, { roots }] = await Promise.all([getArchive(), getCategoryIndex()]);
+  const populatedThemes = roots.filter(({ poemIds }) => poemIds.size > 0);
   const selected = poems.find(({ featured }) => featured) ?? poems.find(({ written }) => written?.key === DAILY_START) ?? poems[0];
   const published = poems.filter(({ published }) => published?.key)
     .sort((a, b) => (b.published?.key ?? '').localeCompare(a.published?.key ?? '') || a.id.localeCompare(b.id));
@@ -45,6 +48,14 @@ export default async function Home() {
       {collections.length ? <div className="volume-list">
         {collections.slice(0, 3).map((volume) => <VolumeCard key={volume.slug} volume={volume} heading="h3" />)}
       </div> : <p>Published collections will appear here.</p>}
+    </section>
+    <section className="shell home-section home-themes">
+      <div className="section-heading">
+        <h2>Themes &amp; Subjects</h2>
+        <Link href="/categories" className="text-link">Browse categories <Arrow /></Link>
+      </div>
+      {populatedThemes.length ? <CategoryLinks categories={populatedThemes} /> :
+        <p>Explore the people, places, and ideas that connect the collected works.</p>}
     </section>
     <section className="home-archive">
       <div className="shell home-section">
