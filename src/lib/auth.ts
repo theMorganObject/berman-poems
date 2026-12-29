@@ -1,10 +1,14 @@
 import { getServerSession, type NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { canSignInGoogle, isAllowedAdmin, isSameOrigin } from './admin-policy';
 
+export function isLegacyWorkspaceEnabled() {
+  return process.env.ENABLE_LEGACY_AUTHOR_WORKSPACE === 'true';
+}
+
 export function isAdminAuthConfigured() {
-  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
+  return Boolean(isLegacyWorkspaceEnabled() && process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
     (process.env.NEXTAUTH_SECRET?.length || 0) >= 32 && process.env.NEXTAUTH_URL &&
     process.env.ADMIN_EMAILS?.split(',').some((email) => email.trim()));
 }
@@ -34,12 +38,14 @@ export async function getAdminSession() {
 }
 
 export async function requireAdminPage() {
+  if (!isLegacyWorkspaceEnabled()) notFound();
   const session = await getAdminSession();
   if (!session) redirect('/admin/login');
   return session;
 }
 
 export async function authorizeAdminWrite(request: Request): Promise<Response | null> {
+  if (!isLegacyWorkspaceEnabled()) return Response.json({ error: 'Not found' }, { status: 404 });
   if (!await getAdminSession()) {
     return Response.json({ error: 'Administrator sign-in required' }, { status: 401 });
   }
