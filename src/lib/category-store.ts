@@ -1,4 +1,5 @@
 import { ObjectId, type AnyBulkWriteOperation, type Db } from 'mongodb';
+import { untrashedPoems } from './archive-model.ts';
 import type { ThematicCategory } from '../types/category.ts';
 import { buildCategoryIndex, planCategorySeed, validateCategoryTree } from './category-model.ts';
 import { initialCategories } from './category-seed.ts';
@@ -99,7 +100,7 @@ async function writeAssignments(db: Db, input: unknown, operation: 'assign' | 'r
   const poemIds = [...new Set(assignments.map(({ poemId }) => poemId))];
   const [definitions, records] = await Promise.all([
     readStoredCategoryDefinitions(db),
-    collection.find({ _id: { $in: poemIds.flatMap(mongoIdCandidates) } })
+    collection.find({ ...untrashedPoems, _id: { $in: poemIds.flatMap(mongoIdCandidates) } })
       .project<CategoryPoem>({ categoryIds: 1, categories: 1 }).toArray(),
   ]);
   const { byId } = validateCategoryTree(definitions);
@@ -132,11 +133,11 @@ async function writeAssignments(db: Db, input: unknown, operation: 'assign' | 'r
     const update = operation === 'assign' ? { $addToSet: { categoryIds: { $each: ids } } } : {
       $pull: { categoryIds: { $in: ids }, categories: { $in: categories.map(({ slug }) => slug) } },
     };
-    return { updateOne: { filter: { _id: poem._id }, update } };
+    return { updateOne: { filter: { ...untrashedPoems, _id: poem._id }, update } };
   });
   const result = await collection.bulkWrite(updates);
   if (result.matchedCount !== poemIds.length) {
-    throw new Error('Some poems disappeared during the import. Review the input and rerun the import.');
+    throw new Error('Some poems became unavailable during the import. Review the input and rerun the import.');
   }
   return { assignments: assignments.length, poems: poemIds.length, modified: result.modifiedCount };
 }
@@ -152,7 +153,7 @@ export function removeCategories(db: Db, input: unknown, apply = false) {
 export async function uncategorizedPoems(db: Db) {
   const [categories, poems] = await Promise.all([
     readCategoryDefinitions(db),
-    db.collection<CategoryPoem>('poems').find().sort({ _id: 1 }).project<CategoryPoem>({
+    db.collection<CategoryPoem>('poems').find(untrashedPoems).sort({ _id: 1 }).project<CategoryPoem>({
       title: 1, date: 1, writtenOn: 1, status: 1, categoryIds: 1, categories: 1,
     }).toArray(),
   ]);

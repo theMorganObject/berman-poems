@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { MongoServerError } from 'mongodb';
-import { poemPath, type ArchiveRecord } from '@/lib/archive-model';
+import { isTrashedPoem, poemPath, type ArchiveRecord } from '@/lib/archive-model';
 import { readStoredCategoryDefinitions } from '@/lib/category-store';
 import { connectToDatabase } from '@/lib/mongodb';
 import { buildPublication } from '@/lib/poem-edit';
@@ -31,8 +31,11 @@ export async function POST(req: NextRequest) {
       await collection.insertOne(record);
     } catch (error) {
       if (!(error instanceof MongoServerError) || error.code !== 11000 || !record._publication) throw error;
-      const existing = await collection.findOne({ _id: record._id }, { projection: { _publication: 1 } });
+      const existing = await collection.findOne({ _id: record._id }, { projection: { _publication: 1, trashedAt: 1 } });
       if (!existing) throw error;
+      if (isTrashedPoem(existing)) {
+        return Response.json({ error: 'This publication is in Trash. Restore it from My poems to make it public again.' }, { status: 409 });
+      }
       if (existing._publication !== record._publication) {
         return Response.json({ error: 'This request already published a different version. Your changes are still in the editor.',
           existingUrl: poemPath(id) }, { status: 409 });

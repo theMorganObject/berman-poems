@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { archiveDate, poemPath } from '@/lib/archive-model';
 import { isCompositionDay } from '@/lib/poem-model';
 import { verseLines } from '@/lib/verse';
-import type { SubjectChoice } from '@/lib/studio-model';
+import { STUDIO_TRASH_PATH, type SubjectChoice } from '@/lib/studio-model';
 import { POEM_LOCATION_SUGGESTIONS, type StudioPoemInput } from '@/types/poem';
 import { PoemReading } from '@/components/library/PoemReading';
 import { SubjectPicker } from './SubjectPicker';
@@ -57,7 +57,8 @@ export function PoemForm({ initial, editing, choices, unavailable = [], draftKey
   const [ready, setReady] = useState(false);
   const [recovered, setRecovered] = useState(false);
   const [outdated, setOutdated] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState<'save' | 'delete'>();
+  const saving = pending !== undefined;
   const [feedback, setFeedback] = useState<{ message: string; error?: boolean; url?: string }>();
   const [publishedId, setPublishedId] = useState<string>();
   const requestId = useRef<string>(undefined);
@@ -154,7 +155,7 @@ export function PoemForm({ initial, editing, choices, unavailable = [], draftKey
       return;
     }
     inFlight.current = true;
-    setSaving(true);
+    setPending('save');
     setFeedback(undefined);
     try {
       if (!editing && !requestId.current) requestId.current = crypto.randomUUID();
@@ -189,7 +190,35 @@ export function PoemForm({ initial, editing, choices, unavailable = [], draftKey
       setFeedback({ error: true, message: 'The save could not be confirmed. Your writing is still here. Try again to check the result.' });
     } finally {
       inFlight.current = false;
-      setSaving(false);
+      setPending(undefined);
+    }
+  }
+
+  async function moveToTrash() {
+    if (!editing || inFlight.current || outdated || !ready) return;
+    const warning = 'Move “' + (JSON.parse(saved) as StudioPoemInput).title + '” to Trash? You can restore the saved poem later.';
+    if (!window.confirm(warning + (dirty ? ' Your unsaved changes will be discarded.' : ''))) return;
+    inFlight.current = true;
+    setPending('delete');
+    setFeedback(undefined);
+    try {
+      const response = await fetch('/api/poems/' + encodeURIComponent(editing.id), {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ revision, version }), signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        setFeedback({ error: true, message: result?.error || 'The poem could not be moved to Trash.' });
+        return;
+      }
+      rememberDraft(draftKey);
+      window.dispatchEvent(new Event('desk-departure'));
+      location.assign(STUDIO_TRASH_PATH);
+    } catch {
+      setFeedback({ error: true, message: 'The move to Trash could not be confirmed. Try again to check the result.' });
+    } finally {
+      inFlight.current = false;
+      setPending(undefined);
     }
   }
 
@@ -280,9 +309,14 @@ export function PoemForm({ initial, editing, choices, unavailable = [], draftKey
       </div>}
       <div className="studio-row studio-form-actions">
         <DeskLink className="text-link" href="/admin/poems">{dirty ? 'Cancel' : 'Back to My poems'}</DeskLink>
-        <button type="submit" className="button primary" disabled={!ready || saving || outdated || Boolean(editing && !dirty)}>
-          {saving ? (editing ? 'Saving…' : 'Publishing…') : editing ? 'Save changes' : 'Publish poem'}
-        </button>
+        <div className="studio-actions">
+          {editing && <button type="button" className="text-link" onClick={moveToTrash} disabled={!ready || saving || outdated}>
+            {pending === 'delete' ? 'Moving to Trash…' : 'Delete poem'}
+          </button>}
+          <button type="submit" className="button primary" disabled={!ready || saving || outdated || Boolean(editing && !dirty)}>
+            {pending === 'save' ? (editing ? 'Saving…' : 'Publishing…') : editing ? 'Save changes' : 'Publish poem'}
+          </button>
+        </div>
       </div>
     </form>
   </>;

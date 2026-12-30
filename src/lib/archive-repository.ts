@@ -2,11 +2,12 @@ import { cache } from 'react';
 import type { Filter } from 'mongodb';
 import { connectToDatabase, mongoIdCandidates } from './mongodb';
 import {
-  type ArchiveRecord, archiveFromRecords, comparePoems, readPoem, slug,
+  type ArchiveRecord, archiveFromRecords, comparePoems, readPoem, slug, untrashedPoems,
 } from './archive-model';
 import { ARCHIVE_PAGE_SIZE, type ArchiveQuery, literalPattern, matchesDate, resultExcerpt, terms } from './archive-query';
 
 export const publishedPoems: Filter<ArchiveRecord> = {
+  ...untrashedPoems,
   $or: [{ status: 'published' }, { status: { $exists: false }, content: { $type: 'string' } }],
 };
 
