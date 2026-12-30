@@ -16,7 +16,7 @@ The Writing Desk is Stephen Harlow Berman’s private workspace for composing, f
 1. Keep the existing authentication and mutation endpoints. Teach the shared write path to work with both record shapes, retain concurrent edits, and make a publish retry return the original poem.
 2. Build one composition and edit form. Use the public verse renderer, a searchable subject hierarchy, local recovery, and deliberate publish and save actions.
 3. Add the desk, paginated My Poems list, and creation and editing routes. Redirect old editing links to the new address.
-4. Verify security, publishing, legacy data, and responsive behavior with local fixtures. Review the production OAuth settings and rate-limit rule before enabling access.
+4. Verify security, publishing, legacy data, and responsive behavior with local fixtures. Document how to enable production access for the approved Google accounts.
 
 ## Writing and publishing
 
@@ -38,13 +38,14 @@ The editor warns when you leave with unsaved changes. This tab can recover unsav
 
 ## Production review
 
-Keep the existing `ENABLE_LEGACY_AUTHOR_WORKSPACE` gate off while reviewing the production configuration. The local checks use fixture sessions, so the real Google callback and Stephen’s account still need an authorized end-to-end sign-in and sign-out check.
+Stephen and his developer can each sign in to production with their own Google account. Both accounts can edit and publish poems with equal permissions.
 
-1. Set `NEXTAUTH_URL` to the exact HTTPS production origin. Set a strong generated `NEXTAUTH_SECRET` of at least 32 characters. Store it and the Google client credentials in the deployment environment.
-2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for the project. Register the exact Google callback URL, `https://berman-poems.vercel.app/api/auth/callback/google` for the current production domain. Set `ADMIN_EMAILS` to Stephen’s verified Google address. Use separate preview credentials and a disposable database for preview publication checks. [NextAuth Google provider](https://next-auth.js.org/providers/google)
-3. Configure a Vercel Firewall rate-limit rule for paths starting with `/api/auth/`. A 60-second fixed window and 30 requests per IP is a starting point for this single-author workflow. Confirm the project’s plan, that normal sign-in works within the limit, and that the rule applies to the intended deployment. The rate limit is a project setting and remains to be verified in production. [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
-4. On an authorized preview, confirm that Stephen can sign in, open the desk, and sign out. Verify that session cookies are Secure, HttpOnly, and SameSite on HTTPS. With a signed-out browser, confirm that protected pages require login and direct mutation requests are denied. Use the isolated fixture suite for test publications. [NextAuth session settings](https://next-auth.js.org/configuration/options)
-5. After review, set `ENABLE_LEGACY_AUTHOR_WORKSPACE=true` in production and deploy the reviewed build. Verify sign-in and sign-out on the canonical HTTPS site before handing over the workspace. To disable author access again, turn the flag off and redeploy.
+1. In the Vercel project’s **Production** environment, set `NEXTAUTH_URL=https://berman-poems.vercel.app`. Configure `NEXTAUTH_SECRET` with a generated secret of at least 32 characters if one is missing.
+2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the same Google OAuth client. Register `https://berman-poems.vercel.app/api/auth/callback/google` as that client’s authorized redirect URI. [NextAuth Google provider](https://next-auth.js.org/providers/google)
+3. Put both verified Google account addresses in `ADMIN_EMAILS`, separated by a comma. For example, `ADMIN_EMAILS=stephen@example.com,developer@example.com`.
+4. Set `ENABLE_LEGACY_AUTHOR_WORKSPACE=true` and redeploy production. Both admins can then open [The Writing Desk](https://berman-poems.vercel.app/admin/login) and sign in. A signed-out visit to `/admin` redirects to the login page. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+
+To remove an admin, update `ADMIN_EMAILS` and redeploy. Vercel Firewall rate limiting for `/api/auth/` is managed in the project dashboard. [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
 
 The desk and its pages have a noindex directive. Each protected page checks the server session before loading poem data. Mutation endpoints recheck the allowlist and require a matching origin. The public site's analytics excludes the desk.
 
