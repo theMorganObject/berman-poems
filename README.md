@@ -4,7 +4,7 @@ The public literary archive of Stephen Harlow Berman. The site began with the Po
 
 ## Run locally
 
-Use Node.js 24 LTS and run `npm ci`. Copy the database settings in [.env.example](.env.example) to `.env.local` and set `MONGODB_URI` and, if needed, `MONGODB_DB` (default `poetry_db`). Then run `npm run dev` and open [localhost:3000](http://localhost:3000).
+Use Node.js 24 LTS and run `npm ci`. Create `.env.local` with your MongoDB connection string as `MONGODB_URI`. Set `MONGODB_DB` if your database name differs from the default, `poetry_db`. Then run `npm run dev` and open [localhost:3000](http://localhost:3000).
 
 Set `SITE_URL` to the canonical public origin when deploying to a different domain. It defaults to [berman-poems.vercel.app](https://berman-poems.vercel.app/). Public routes that read poems perform their database queries at request time. The bundled fonts let the build run without a database connection or a font download. Deploy on the existing Vercel Node.js 24 project.
 
