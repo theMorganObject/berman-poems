@@ -5,6 +5,7 @@ import { buildCategoryIndex, CATEGORY_SLUG, directCategoryIds } from './category
 import { normalizePoem, parsePoemInput, PoemValidationError } from './poem-model.ts';
 
 export type SubjectChoice = Pick<ThematicCategory, 'id' | 'slug' | 'name' | 'parentId'>;
+export const STUDIO_TRASH_PATH = '/admin/poems?view=trash';
 
 export function studioSubjects(definitions: readonly ThematicCategory[]): SubjectChoice[] {
   return buildCategoryIndex(definitions.map((entry) => ({ ...entry, hideWhenEmpty: false })), []).nodes

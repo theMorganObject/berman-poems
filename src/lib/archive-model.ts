@@ -4,6 +4,12 @@ export interface ArchiveRecord extends Record<string, unknown> {
   _id: ObjectId | string;
 }
 
+export const untrashedPoems = { trashedAt: { $exists: false } };
+
+export function isTrashedPoem(record: Record<string, unknown>): boolean {
+  return Object.hasOwn(record, 'trashedAt');
+}
+
 export interface ArchiveDate {
   key: string;
   label: string;
@@ -126,7 +132,8 @@ export function readPoem(record: ArchiveRecord): ReadingPoem {
 }
 
 export function isPublishedPoem(record: ArchiveRecord): boolean {
-  return record.status === 'published' || (record.status === undefined && typeof record.content === 'string');
+  return !isTrashedPoem(record) &&
+    (record.status === 'published' || (record.status === undefined && typeof record.content === 'string'));
 }
 
 function dateOrder(a: PoemSummary, b: PoemSummary, direction: 1 | -1): number {

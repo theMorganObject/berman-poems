@@ -26,6 +26,7 @@ The Writing Desk is Stephen Harlow Berman’s private workspace for composing, f
 4. Read the preview alongside the editor. On a phone, switch between **Write** and **Preview**. Plain verse is the default for new poems, and the **Text format** menu retains Markdown for poems that use it.
 5. Choose **Publish poem**. The confirmation links to the public poem and lets you write another. The poem also joins the ongoing Poem a Day collection.
 6. To revisit a poem, open **My poems**, find it by title, number, phrase, date, or subject, and choose **Edit**. The existing number stays fixed. Use **Save changes** to update the same public address.
+7. To remove a poem, open it for editing, choose **Delete poem**, and confirm. The move to Trash removes it from the public site. Open **My poems**, then **Trash**, and choose **Restore** to bring it back with its original address and category assignments.
 
 The editor warns when you leave with unsaved changes. This tab can recover unsaved writing after a reload or a fresh sign-in. The recovery copy lives in browser session storage. A recovered draft remains unpublished until you save or publish it. If another edit changed the poem, copy the recovered writing and compare it with the current version before saving.
 

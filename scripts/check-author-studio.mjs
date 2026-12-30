@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { MongoClient, ObjectId } from 'mongodb';
 import { seedCategories } from '../src/lib/category-store.ts';
 import { editVersion } from '../src/lib/poem-edit.ts';
+import { selectSources } from '../src/lib/categorization/store.ts';
 
 const uri = process.env.STUDIO_TEST_MONGODB_URI;
 assert.ok(uri, 'Set STUDIO_TEST_MONGODB_URI to a disposable loopback MongoDB instance.');
@@ -92,7 +93,7 @@ try {
     date: '2023-03-15', poemNumber: 8, bodyFormat: 'plain', categories: ['gardens'],
     location: 'A place outside the suggestions', dedication: 'For the garden', isFeatured: true, requestId: randomUUID() };
   const expired = cookieName + '=' + await encode({ secret, token: { email: author }, maxAge: -3600 });
-  for (const [path, method] of [[addPath, 'POST'], [editPath, 'PUT']]) {
+  for (const [path, method] of [[addPath, 'POST'], [editPath, 'PUT'], [editPath, 'DELETE'], [editPath, 'PATCH']]) {
     assert.equal((await write(path, method, payload, '')).status, 401);
     assert.equal((await write(path, method, payload, expired)).status, 401);
     assert.equal((await write(path, method, payload, cookie, 'https://another.example')).status, 403);
@@ -145,6 +146,53 @@ try {
   assert.match(await read('/categories/topics/nature/animals', 200, false), /Retitled Fixture/);
   assert.match(await read('/search?q=Retitled+Fixture', 200, false), /Retitled Fixture/);
 
+  const publishedId = new ObjectId(first.id);
+  const publishedApi = '/api/poems/' + first.id;
+  const deletion = { revision: 0, version: editVersion(published) };
+  assert.equal((await write(publishedApi, 'DELETE', { revision: 0 })).status, 400);
+  assert.equal((await write(publishedApi, 'DELETE', { ...deletion, revision: 1 })).status, 409);
+  assert.equal((await write(publishedApi, 'DELETE', deletion)).status, 200);
+  assert.equal((await write(publishedApi, 'DELETE', deletion)).status, 200);
+  const { trashedAt, trashedBy, _revision: trashRevision, ...trashed } = await records.findOne({ _id: publishedId });
+  const { _revision: originalRevision, ...beforeTrash } = published;
+  assert.ok(trashedAt instanceof Date);
+  assert.equal(trashedBy, author);
+  assert.equal(trashRevision, originalRevision + 1);
+  assert.deepEqual(trashed, beforeTrash);
+  assert.equal((await write(publishedApi, 'PUT', { ...payload, revision: trashRevision })).status, 404);
+  assert.equal((await write(addPath, 'POST', payload)).status, 409);
+  await read('/admin/poems/' + first.id + '/edit', 404);
+  await read(first.url, 404, false);
+  await read(publishedApi, 404, false);
+  assert.doesNotMatch(await read('/admin/poems'), /Printed Studio Fixture/);
+  assert.match(await read('/admin/poems?view=trash'), /Printed Studio Fixture/);
+  for (const path of ['/', '/poems', '/collections/poem-a-day', '/categories/topics/nature/gardens']) {
+    assert.doesNotMatch(await read(path, 200, false), /Printed Studio Fixture/);
+  }
+  assert.ok(!(await read('/search?q=Printed+Studio+Fixture', 200, false)).includes(first.url));
+  assert.ok(!(await read('/sitemap.xml', 200, false)).includes(first.url));
+  assert.ok(!(await read('/api/get-poem-id?number=8', 200, false)).includes(first.id));
+  assert.ok(!(await selectSources(db, {})).some(({ _id }) => String(_id) === first.id));
+  assert.equal((await write(publishedApi, 'PATCH', { revision: 0, action: 'restore' })).status, 409);
+  const restoration = { revision: trashRevision, action: 'restore' };
+  assert.equal((await write(publishedApi, 'PATCH', restoration)).status, 200);
+  assert.equal((await write(publishedApi, 'PATCH', restoration)).status, 200);
+  assert.equal((await write(publishedApi, 'DELETE', deletion)).status, 409);
+  const { _revision: restoredRevision, ...restored } = await records.findOne({ _id: publishedId });
+  assert.equal(restoredRevision, trashRevision + 1);
+  assert.deepEqual(restored, beforeTrash);
+  assert.match(await read(first.url, 200, false), /Printed Studio Fixture/);
+  assert.match(await read('/categories/topics/nature/gardens', 200, false), /1 poem/);
+  assert.ok((await read('/sitemap.xml', 200, false)).includes(first.url));
+  assert.doesNotMatch(await read('/admin/poems?view=trash'), /Printed Studio Fixture/);
+
+  const legacy = await records.findOne({ _id: 'legacy-fixture' });
+  const legacyApi = '/api/poems/legacy-fixture';
+  assert.equal((await write(legacyApi, 'DELETE', { revision: 0, version: editVersion(legacy) })).status, 200);
+  await read('/poems/legacy-fixture', 404, false);
+  assert.equal((await write(legacyApi, 'PATCH', { revision: 1, action: 'restore' })).status, 200);
+  assert.match(await read('/poems/legacy-fixture', 200, false), /An Undated Fixture/);
+
   const csrf = await request('/api/auth/csrf', { headers: { cookie } });
   const csrfCookie = csrf.headers.getSetCookie().find((value) => value.startsWith('next-auth.csrf-token='));
   assert.match(csrfCookie, /HttpOnly/i);
@@ -160,7 +208,7 @@ try {
     const { checkStudioBrowser } = await import('./check-author-studio-browser.mjs');
     await checkStudioBrowser({ origin, cookieName, session, fixtureId: String(fixtureId) });
   }
-  console.log('PASS: Writing Desk access, publishing and retries, legacy and modern edits, category counts, search, collections, sitemap, and sign-out.');
+  console.log('PASS: Writing Desk access, publishing and retries, editing, Trash and restoration, category counts, search, collections, sitemap, and sign-out.');
 } catch (error) {
   console.error(logs);
   throw error;

@@ -1,6 +1,6 @@
 import type { Db, Document, Filter } from 'mongodb';
 import { literalPattern, terms, type SearchParams } from './archive-query';
-import { summary, type ArchiveRecord } from './archive-model';
+import { archiveDate, isTrashedPoem, summary, untrashedPoems, type ArchiveRecord } from './archive-model';
 import { isCompositionDay } from './poem-model';
 import type { SubjectChoice } from './studio-model';
 
@@ -13,12 +13,15 @@ export function studioFilters(params: SearchParams) {
     q: value('q').slice(0, 160), category: value('category').slice(0, 120),
     from: isCompositionDay(from) ? from : '', to: isCompositionDay(to) ? to : '',
     sort: sort === 'oldest' || sort === 'title' || sort === 'number' ? sort : 'newest' as const,
+    view: value('view') === 'trash' ? 'trash' : '',
     page: /^[1-9]\d{0,5}$/.test(value('page')) ? Number(value('page')) : 1,
   };
 }
 
 export async function listStudioPoems(db: Db, filters: ReturnType<typeof studioFilters>, subjects: readonly SubjectChoice[], size = 25) {
-  const conditions: Filter<ArchiveRecord>[] = [];
+  const conditions: Filter<ArchiveRecord>[] = [
+    filters.view === 'trash' ? { trashedAt: { $exists: true } } : untrashedPoems,
+  ];
   const textTerms = terms(filters.q);
   if (textTerms.length) {
     const matchText = textTerms.map((term) => ({
@@ -47,7 +50,7 @@ export async function listStudioPoems(db: Db, filters: ReturnType<typeof studioF
     total: { count: number }[];
     records: (ArchiveRecord & { visible: boolean })[];
   }>([
-    { $match: conditions.length ? { $and: conditions } : {} },
+    { $match: { $and: conditions } },
     { $set: { dateText: { $convert: { input: { $ifNull: ['$writtenOn', '$date'] }, to: 'string', onError: '', onNull: '' } } } },
     { $set: { dateParts: { $regexFind: { input: '$dateText', regex: /^\d{4}(?:-\d{2}(?:-\d{2})?)?(?=$|T)/ } } } },
     { $set: { writtenKey: { $ifNull: ['$dateParts.match', ''] }, missingDate: { $eq: ['$dateParts', null] } } },
@@ -56,7 +59,7 @@ export async function listStudioPoems(db: Db, filters: ReturnType<typeof studioF
       total: [{ $count: 'count' }],
       records: [{ $sort: sort }, { $skip: (filters.page - 1) * size }, { $limit: size },
         { $project: {
-          title: 1, poemNumber: 1, date: 1, writtenOn: 1,
+          title: 1, poemNumber: 1, date: 1, writtenOn: 1, trashedAt: 1, _revision: 1,
           visible: { $or: [{ $eq: ['$status', 'published'] }, { $and: [
             { $eq: [{ $type: '$status' }, 'missing'] }, { $eq: [{ $type: '$content' }, 'string'] },
           ] }] },
@@ -66,7 +69,11 @@ export async function listStudioPoems(db: Db, filters: ReturnType<typeof studioF
   ], { collation: { locale: 'en', strength: 2, numericOrdering: true } }).toArray();
   const count = result.total[0]?.count ?? 0;
   return { count, pages: Math.max(1, Math.ceil(count / size)),
-    poems: result.records.map((record) => ({ ...summary(record), visible: record.visible })) };
+    poems: result.records.map((record) => ({
+      ...summary(record), visible: !isTrashedPoem(record) && record.visible,
+      trashedOn: archiveDate(record.trashedAt),
+      revision: typeof record._revision === 'number' ? record._revision : 0,
+    })) };
 }
 
 export async function nextPoemNumber(db: Db) {

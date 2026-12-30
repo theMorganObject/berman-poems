@@ -76,7 +76,7 @@ export async function checkStudioBrowser({ origin, cookieName, session, fixtureI
       return new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
           socket.removeEventListener('message', listener);
-          reject(new Error('Expected an unsaved-changes navigation warning'));
+          reject(new Error('Expected a browser confirmation'));
         }, 10_000);
         function listener({ data }) {
           const { method, params } = JSON.parse(data);
@@ -95,7 +95,7 @@ export async function checkStudioBrowser({ origin, cookieName, session, fixtureI
     for (const viewport of [390, 768, 1280]) {
       await width(viewport);
       for (const [path, heading] of [
-        ['/admin', 'The Writing Desk'], ['/admin/poems', 'My poems'], ['/admin/poems/new', 'A new poem'],
+        ['/admin', 'The Writing Desk'], ['/admin/poems', 'My poems'], ['/admin/poems?view=trash', 'Trash'], ['/admin/poems/new', 'A new poem'],
         ['/admin/poems/' + fixtureId + '/edit', 'Edit poem'],
       ]) {
         await navigate(path, heading);
@@ -154,7 +154,28 @@ export async function checkStudioBrowser({ origin, cookieName, session, fixtureI
     await navigate('/poems/' + fixtureId, 'Retitled Fixture');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".verse-line")].map(line => line.textContent)'),
       ['A browser revision', '', '  stays on the same page.']);
-    console.log('PASS: desktop, tablet, and phone layouts; live preview, unsaved warning, draft recovery, browser publication, and revision.' +
+
+    const editPath = '/admin' + publicPath + '/edit';
+    await navigate(editPath, 'Edit poem');
+    const deleteControl = '[...document.querySelectorAll("button:enabled")].find(button => button.textContent === "Delete poem")';
+    await waitFor('Boolean(' + deleteControl + ')');
+    await evaluate('(' + deleteControl + ').setAttribute("data-trash-test", "true")');
+    const deleteButton = 'button[data-trash-test]';
+    const canceledDelete = decideDialog(false);
+    await Promise.all([click(deleteButton), canceledDelete]);
+    assert.equal(await canceledDelete, 'confirm');
+    assert.equal(await evaluate('location.pathname'), editPath);
+    const confirmedDelete = decideDialog(true);
+    await Promise.all([click(deleteButton), confirmedDelete]);
+    assert.equal(await confirmedDelete, 'confirm');
+    await waitFor('document.querySelector("main h1")?.textContent === "Trash"');
+    assert.equal(await evaluate('fetch(' + JSON.stringify(publicPath) + ').then(response => response.status)'), 404);
+    await click('button[aria-label="Restore Browser Studio Fixture"]');
+    await waitFor('document.querySelector("main h1")?.textContent === "Edit poem"');
+    await navigate(publicPath, 'Browser Studio Fixture');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".verse-line")].map(line => line.textContent)'),
+      ['  A quiet line', '', '\tCafé below']);
+    console.log('PASS: desktop, tablet, and phone layouts; live preview, draft recovery, browser publication, revision, deletion, and restoration.' +
       (axe ? ' No axe WCAG A/AA violations in the scanned views.' : ''));
   } finally {
     socket?.close();

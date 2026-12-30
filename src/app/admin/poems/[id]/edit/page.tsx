@@ -4,7 +4,7 @@ import { readStoredCategoryDefinitions } from '@/lib/category-store';
 import { connectToDatabase, mongoIdCandidates } from '@/lib/mongodb';
 import { editVersion } from '@/lib/poem-edit';
 import { studioPoem, studioSubjects } from '@/lib/studio-model';
-import type { ArchiveRecord } from '@/lib/archive-model';
+import { isTrashedPoem, type ArchiveRecord } from '@/lib/archive-model';
 import { PoemForm } from '@/components/admin/PoemForm';
 
 export default async function EditPoemPage({ params }: { params: Promise<{ id: string }> }) {
@@ -18,6 +18,7 @@ export default async function EditPoemPage({ params }: { params: Promise<{ id: s
   ]);
   if (matches.length !== 1) notFound();
   const [record] = matches;
+  if (isTrashedPoem(record)) notFound();
   const choices = studioSubjects(definitions);
   const poem = studioPoem(record, definitions, choices);
   const publishedOn = record.publishedAt instanceof Date ? record.publishedAt.toISOString()

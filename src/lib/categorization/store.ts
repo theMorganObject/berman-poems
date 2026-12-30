@@ -1,4 +1,5 @@
 import { BSON, ObjectId, type Db, type MongoClient } from 'mongodb';
+import { untrashedPoems } from '../archive-model.ts';
 import { readStoredCategoryDefinitions } from '../category-store.ts';
 import { mongoIdCandidates } from '../mongodb.ts';
 import {
@@ -56,14 +57,14 @@ export async function authoritativeTaxonomy(db: Db): Promise<TaxonomyEntry[]> {
 }
 
 export async function sourceInventory(db: Db) {
-  return db.collection<SourcePoem>('poems').find().sort({ poemNumber: 1, date: 1, _id: 1 })
+  return db.collection<SourcePoem>('poems').find(untrashedPoems).sort({ poemNumber: 1, date: 1, _id: 1 })
     .project<SourcePoem>({ _id: 1, categoryIds: 1, categories: 1 }).toArray();
 }
 
 export async function selectSources(db: Db, options: { limit?: number; uncategorized?: boolean; poemId?: string }) {
   const poems = db.collection<SourcePoem>('poems');
   if (options.poemId) {
-    const matches = await poems.find({ _id: { $in: mongoIdCandidates(options.poemId) } }).limit(2).toArray();
+    const matches = await poems.find({ ...untrashedPoems, _id: { $in: mongoIdCandidates(options.poemId) } }).limit(2).toArray();
     if (matches.length !== 1) throw new Error('The poem ID must resolve to exactly one document.');
     return matches;
   }
@@ -80,7 +81,7 @@ function typedId(key: string): SourcePoem['_id'] {
 
 export async function readSources(db: Db, keys: readonly string[], preserveBson = false) {
   const rows = await db.collection<SourcePoem>('poems')
-    .find({ _id: { $in: keys.map(typedId) } }, { promoteValues: !preserveBson }).toArray();
+    .find({ ...untrashedPoems, _id: { $in: keys.map(typedId) } }, { promoteValues: !preserveBson }).toArray();
   const byId = new Map(rows.map((row) => [idKey(row._id), row]));
   return keys.flatMap((key) => byId.get(key) ?? []);
 }
@@ -130,7 +131,7 @@ export async function applyClassification(
   const _id = receiptKey(runId, poemKey);
   return client.withSession((session) => session.withTransaction(async () => {
     if (await audit.findOne({ _id }, { session })) return { poemKey, status: 'already-processed' } as const;
-    const poem = await poems.findOne({ _id: typedId(poemKey) }, { session });
+    const poem = await poems.findOne({ ...untrashedPoems, _id: typedId(poemKey) }, { session });
     if (!poem || String(poem._id) !== result.poemId || classificationHash(poem) !== result.contentHash
         || canonicalHash(poem) !== result.canonicalHash) {
       return { poemKey, status: 'stale', detail: 'The poem or its existing assignments changed after analysis.' } as const;
